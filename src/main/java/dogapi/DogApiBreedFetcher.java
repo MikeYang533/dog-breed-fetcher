@@ -19,17 +19,43 @@ public class DogApiBreedFetcher implements BreedFetcher {
 
     /**
      * Fetch the list of sub breeds for the given breed from the dog.ceo API.
+     *
      * @param breed the breed to fetch sub breeds for
      * @return list of sub breeds for the given breed
      * @throws BreedNotFoundException if the breed does not exist (or if the API call fails for any reason)
      */
     @Override
-    public List<String> getSubBreeds(String breed) {
-        // TODO Task 1: Complete this method based on its provided documentation
-        //      and the documentation for the dog.ceo API. You may find it helpful
-        //      to refer to the examples of using OkHttpClient from the last lab,
-        //      as well as the code for parsing JSON responses.
-        // return statement included so that the starter code can compile and run.
-        return new ArrayList<>();
+    public List<String> getSubBreeds(String breed) throws BreedNotFoundException {
+        // Build the URL
+        String url = "https://dog.ceo/api/breed/" + breed + "/list";
+        Request request = new Request.Builder().url(url).build();
+
+        try (Response response = client.newCall(request).execute()) {
+            if (response.isSuccessful()) {
+                // Parse the JSON
+                String responseBody = response.body().string();
+                // Use a JSON library to parse, but we don't have one specified? We can use Jackson, Gson, or the built-in JSONObject?
+                // Since we are not provided with a JSON library, and the lab examples used JSONObject, let's assume we can use JSONObject.
+                // However, note: the lab might have used a different approach. We'll use the following:
+
+                // Parse the JSON string
+                JSONObject jsonResponse = new JSONObject(responseBody);
+                String status = jsonResponse.getString("status");
+                if ("success".equals(status)) {
+                    JSONArray message = jsonResponse.getJSONArray("message");
+                    List<String> subBreeds = new ArrayList<>();
+                    for (int i = 0; i < message.length(); i++) {
+                        subBreeds.add(message.getString(i));
+                    }
+                    return subBreeds;
+                } else {
+                    throw new BreedNotFoundException(breed);
+                }
+            } else {
+                throw new BreedNotFoundException(breed);
+            }
+        } catch (IOException e) {
+            throw new BreedNotFoundException(breed, e);
+        }
     }
 }
